@@ -39,7 +39,7 @@ class CocaClassifier:
 
     def _load_or_build_text_embeddings(self) -> torch.Tensor:
         if CACHE_FILE.exists():
-            return torch.load(CACHE_FILE, map_location=self.device)
+            return torch.load(CACHE_FILE, map_location=self.device, weights_only=True)
         print("Building ImageNet text embeddings (one-time, ~1-3 min)...")
         with torch.no_grad():
             clf = build_zero_shot_classifier(

@@ -88,7 +88,7 @@ def _run_pipeline(image: Image.Image, conf: float, top_k: int) -> list[dict]:
 
 
 def _annotate(image: Image.Image, objects: list[dict]) -> str:
-    """Draw boxes; label = ImageNet top-1 + score, with YOLOE label beneath."""
+    """Draw boxes; label = ImageNet top-1 + score."""
     img = cv2.cvtColor(np.array(image), cv2.COLOR_RGB2BGR)
     h, w = img.shape[:2]
     font = cv2.FONT_HERSHEY_SIMPLEX
