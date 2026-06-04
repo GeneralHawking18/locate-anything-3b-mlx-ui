@@ -30,7 +30,7 @@ JSON: [{bbox, yoloe_label, confidence, imagenet_labels: [{class, score} × 3]}]
 Frontend React: toggle chế độ "LocateAnything (prompt)" / "2-Stage Auto Detect"
 ```
 
-- Backend mới độc lập trong `backend-2-stage/`, chạy **port 8001**; backend cũ giữ nguyên.
+- Backend mới độc lập trong `backend-2-stage/`, chạy **port 8002** (frontend hiện gọi backend cũ ở port 8001); backend cũ giữ nguyên.
 - Cấu trúc giống `backend/` hiện tại: uv + pyproject.toml + FastAPI.
 
 ## Nguồn weights
@@ -52,7 +52,7 @@ RAM ước tính khi chạy: ~4–5 GB unified memory.
 | `backend-2-stage/app.py` | FastAPI: `POST /analyze` (ảnh base64 hoặc URL, query param `conf`) → detect → crop → classify → JSON; `GET /health` |
 | `backend-2-stage/pyproject.toml` | deps: fastapi, uvicorn, ultralytics, open_clip_torch, torch, pillow, httpx |
 | `backend-2-stage/test_pipeline.py` | chạy 1 ảnh mẫu qua cả pipeline, in kết quả — xác minh weights + MPS |
-| Frontend | service gọi port 8001 + toggle chế độ, tái dùng UI vẽ bbox sẵn có |
+| Frontend | service gọi port 8002 + toggle chế độ, tái dùng UI vẽ bbox sẵn có |
 
 ## Data flow chi tiết
 
