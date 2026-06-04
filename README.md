@@ -73,6 +73,29 @@ Frontend là giao diện website trực quan cho người dùng.
 
 ---
 
+## 🔬 Backend 2-Stage (YOLOE-26X + CoCa) — Tự động phát hiện mọi vật thể
+
+Pipeline 2 model không cần prompt: **YOLOE-26X prompt-free** phát hiện toàn bộ vật thể, sau đó **CoCa ViT-L-14** (LAION, qua `open_clip`) phân loại từng vật thể theo 1000 class ImageNet. Cả hai chạy trên GPU Metal (MPS).
+
+### Chạy backend 2-stage
+
+```bash
+cd backend-2-stage
+uv sync
+uv run uvicorn app:app --host 0.0.0.0 --port 8002
+```
+
+Lần chạy đầu tiên sẽ:
+1. Tự tải weights YOLOE (`yoloe-26x-seg-pf.pt`, ~165MB) và CoCa (~2.5GB từ HuggingFace).
+2. Build text embeddings cho 1000 class ImageNet (~vài phút), cache vào `imagenet_text_embeddings.pt` — các lần sau khởi động nhanh.
+
+### API
+
+`POST /api/analyze` — body: `{"image_url": "..."}` hoặc `{"image_base64": "..."}`, tùy chọn `"conf"` (mặc định 0.25) và `"top_k"` (mặc định 3).
+
+Trên Web UI, chọn chế độ **"2-Stage Auto Detect"**.
+
+---
 
 ## 🛠 Cấu trúc thư mục
 
