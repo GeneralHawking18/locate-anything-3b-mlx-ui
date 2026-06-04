@@ -1,0 +1,77 @@
+# LocateAnything-3B-MLX: Full-Stack Application
+
+Đây là một ứng dụng Web hoàn chỉnh (Full-Stack) được thiết kế đặc biệt để chạy mô hình AI **LocateAnything-3B** tối ưu hóa cho vi xử lý Apple Silicon (Mac M1/M2/M3/M4) bằng sức mạnh của GPU.
+
+Ứng dụng cho phép bạn tìm kiếm và khoanh vùng bất cứ vật thể nào trong một bức ảnh chỉ bằng một câu lệnh (prompt) đơn giản.
+
+## 🌟 Tính năng nổi bật
+- **Nhận diện chính xác**: Sử dụng mô hình Vision-Language mạnh mẽ của NVIDIA (được tối ưu hóa chạy trực tiếp qua MLX Framework).
+- **Trải nghiệm tốc độ cao**: Xử lý hình ảnh trực tiếp trên Mac's GPU (Unified Memory) cho thời gian trễ cực thấp.
+- **Giao diện hiện đại**: Web UI được thiết kế bằng React/Vite với CSS thuần mang phong cách Glassmorphism (Kính mờ) và Dark Mode.
+- **Hỗ trợ Đa nguồn ảnh**: Dán URL ảnh trực tiếp từ internet hoặc Upload file ảnh từ máy tính (tự động chuyển sang Base64).
+
+---
+
+## 💻 Yêu cầu Hệ thống (System Requirements)
+
+Mô hình có kích thước khá lớn nên bạn cần đảm bảo cấu hình tối thiểu:
+- **Chip xử lý:** Apple Silicon (M1, M2, M3, M4 series).
+- **RAM (Unified Memory):**
+  - **Tối thiểu:** `8 GB` (Lưu ý: Mô hình có mức cấp phát bộ nhớ đỉnh điểm (Peak Footprint) lên tới ~7.82 GB, nên máy 8GB sẽ phải sử dụng Swap và có thể hơi chậm).
+  - **Khuyến nghị:** `16 GB` trở lên để có trải nghiệm mượt mà.
+- **RAM Vật lý bị chiếm dụng thực tế khi chạy (Resident):** ~4.29 GB.
+
+---
+
+## 🚀 Hướng dẫn Cài đặt & Chạy (Native trên Mac)
+
+Để mô hình có thể tận dụng tối đa sức mạnh của card đồ họa **GPU Metal**, hệ thống phải được chạy **Native (Trực tiếp)** trên macOS (Việc chạy qua Docker sẽ khiến hệ thống phải dùng CPU và rất chậm).
+
+### Bước 1: Tải Trọng số Mô hình (Model Weights)
+
+(Bắt buộc làm 1 lần duy nhất). Hệ thống cung cấp sẵn script sử dụng `aria2` để tải ~7GB trọng số mô hình với tốc độ cao (nhanh gấp 20 lần bình thường).
+
+1. Mở Terminal và đi vào thư mục dự án.
+2. Chạy script tải tốc độ cao:
+   ```bash
+   cd backend-mlx  # Hoặc cd backend
+   bash download_fast.sh
+   ```
+   *(Script sẽ tải toàn bộ mô hình vào thư mục `local_model/`)*
+
+### Bước 2: Khởi động Backend (FastAPI + MLX)
+
+Phiên bản này sử dụng thư viện `mlx-vlm` đặc chế (sử dụng nhánh fork `beshkenadze/mlx-vlm@feat/locateanything-3b` từ cộng đồng để hỗ trợ kiến trúc mô hình mới).
+
+```bash
+cd backend
+source .venv/bin/activate
+uvicorn app:app --host 0.0.0.0 --port 8000
+```
+
+### Bước 3: Khởi động Frontend (React + Vite)
+
+Frontend là giao diện website trực quan cho người dùng.
+
+1. Mở cửa sổ Terminal tiếp theo.
+2. Di chuyển vào thư mục frontend:
+   ```bash
+   cd frontend
+   ```
+3. Khởi động môi trường phát triển (dev server):
+   ```bash
+   npm run dev
+   ```
+
+### Bước 4: Trải nghiệm Ứng dụng
+- Sau khi cả Terminal Backend và Frontend đều đã chạy thành công, hãy mở trình duyệt web và truy cập vào: 👉 **[http://localhost:5173/](http://localhost:5173/)**
+- Giao diện Web sẽ xuất hiện. Bạn có thể kéo thả hoặc dán URL một bức ảnh vào màn hình. Ở ô **Target Object Prompt**, hãy nhập theo cú pháp: `find: <tên_vật_thể>` (hoặc tìm nhiều vật thể cùng lúc: `find: <vật_thể_1>, <vật_thể_2>...`). Ví dụ: `find: cat, hippo, dog`. Lưu ý chữ `find:` và danh sách vật thể được phân cách bởi một dấu cách, rồi nhấn nút **Locate Object**.
+
+---
+
+
+## 🛠 Cấu trúc thư mục
+
+- `/backend`: Chứa mã nguồn Python (FastAPI) chạy bằng thư viện MLX Framework. File chính là `app.py`.
+- `/frontend`: Chứa mã nguồn React. UI logic nằm trong `src/App.jsx` và CSS nằm trong `src/index.css`.
+- `docker-compose.yml`: Cấu hình Docker liên kết cả 2 service.

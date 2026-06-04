@@ -1,0 +1,27 @@
+# Môi trường ảo & Dependencies
+**/.venv/
+**/node_modules/
+
+# Cache & Build
+**/__pycache__/
+**/.pytest_cache/
+frontend/dist/
+frontend/build/
+
+# Dữ liệu mô hình (Model Weights - 7GB)
+backend/local_model/
+
+# Mac OS
+**/.DS_Store
+
+# Biến môi trường
+**/.env
+
+# Cấu hình IDE / Công cụ AI
+**/.vscode/
+**/.idea/
+.claude/
+
+# Logs
+**/logs/
+**/*.log
