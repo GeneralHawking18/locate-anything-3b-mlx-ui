@@ -31,10 +31,14 @@ Mô hình có kích thước khá lớn nên bạn cần đảm bảo cấu hìn
 
 (Bắt buộc làm 1 lần duy nhất). Hệ thống cung cấp sẵn script sử dụng `aria2` để tải ~7GB trọng số mô hình với tốc độ cao (nhanh gấp 20 lần bình thường).
 
-1. Mở Terminal và đi vào thư mục dự án.
-2. Chạy script tải tốc độ cao:
+1. Cài đặt `aria2` (nếu máy bạn chưa có) bằng lệnh:
    ```bash
-   cd backend-mlx  # Hoặc cd backend
+   brew install aria2
+   ```
+2. Mở Terminal và đi vào thư mục dự án.
+3. Chạy script tải tốc độ cao:
+   ```bash
+   cd backend
    bash download_fast.sh
    ```
    *(Script sẽ tải toàn bộ mô hình vào thư mục `local_model/`)*
