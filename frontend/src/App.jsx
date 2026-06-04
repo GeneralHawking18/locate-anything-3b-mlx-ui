@@ -5,6 +5,7 @@ import './index.css';
 
 function App() {
   const [prompt, setPrompt] = useState('Locate the object');
+  const [mode, setMode] = useState('locate'); // 'locate' | 'auto'
   const [imageUrl, setImageUrl] = useState('');
   const [imageBase64, setImageBase64] = useState('');
   const [previewImage, setPreviewImage] = useState(null);
@@ -42,22 +43,30 @@ function App() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!previewImage) { setError("Please provide an image URL or upload an image."); return; }
-    if (!prompt)       { setError("Please provide a prompt."); return; }
+    if (mode === 'locate' && !prompt) { setError("Please provide a prompt."); return; }
 
     setLoading(true);
     reset();
 
     try {
-      const payload = { prompt };
+      const payload = {};
       if (imageBase64) payload.image_base64 = imageBase64;
       else payload.image_url = imageUrl;
 
-      const { data } = await axios.post('http://localhost:8001/api/locate', payload);
+      let endpoint;
+      if (mode === 'locate') {
+        payload.prompt = prompt;
+        endpoint = 'http://localhost:8001/api/locate';
+      } else {
+        endpoint = 'http://localhost:8002/api/analyze';
+      }
+
+      const { data } = await axios.post(endpoint, payload);
 
       if (data.success) {
         setResultImage(data.result_image_base64);
       } else {
-        setError(data.error || "Failed to locate object.");
+        setError(data.error || "Failed to analyze image.");
       }
     } catch (err) {
       setError(err.response?.data?.detail || "An error occurred while connecting to the server.");
@@ -79,15 +88,39 @@ function App() {
           <div className="input-section">
             <form onSubmit={handleSubmit}>
               <div className="input-group">
-                <label>Target Object Prompt</label>
-                <input
-                  type="text"
-                  value={prompt}
-                  onChange={(e) => setPrompt(e.target.value)}
-                  placeholder="e.g. 'Locate the red car'"
-                  className="input-field"
-                />
+                <label>Mode</label>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button
+                    type="button"
+                    className={`submit-btn ${mode === 'locate' ? '' : 'inactive'}`}
+                    style={mode === 'locate' ? {} : { opacity: 0.45 }}
+                    onClick={() => { setMode('locate'); reset(); }}
+                  >
+                    LocateAnything (prompt)
+                  </button>
+                  <button
+                    type="button"
+                    className={`submit-btn ${mode === 'auto' ? '' : 'inactive'}`}
+                    style={mode === 'auto' ? {} : { opacity: 0.45 }}
+                    onClick={() => { setMode('auto'); reset(); }}
+                  >
+                    2-Stage Auto Detect
+                  </button>
+                </div>
               </div>
+
+              {mode === 'locate' && (
+                <div className="input-group">
+                  <label>Target Object Prompt</label>
+                  <input
+                    type="text"
+                    value={prompt}
+                    onChange={(e) => setPrompt(e.target.value)}
+                    placeholder="e.g. 'Locate the red car'"
+                    className="input-field"
+                  />
+                </div>
+              )}
 
               <div className="input-group">
                 <label>Image URL</label>
@@ -123,7 +156,7 @@ function App() {
               <button type="submit" className="submit-btn" disabled={loading}>
                 {loading
                   ? <><Loader2 size={20} className="spinner" /> Analyzing...</>
-                  : <><Locate size={20} /> Locate Object</>}
+                  : <><Locate size={20} /> {mode === 'locate' ? 'Locate Object' : 'Detect All Objects'}</>}
               </button>
             </form>
           </div>
