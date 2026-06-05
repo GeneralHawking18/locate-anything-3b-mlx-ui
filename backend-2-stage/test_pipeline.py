@@ -9,7 +9,7 @@ from io import BytesIO
 import httpx
 from PIL import Image
 
-from boxes import expand_and_clamp, is_too_small
+from boxes import covers_most_of_image, expand_and_clamp, is_too_small
 from classifier import CocaClassifier
 from detector import YoloeDetector
 
@@ -31,6 +31,8 @@ def main():
 
     kept, crops = [], []
     for det in detections:
+        if covers_most_of_image(det.x1, det.y1, det.x2, det.y2, img_w, img_h):
+            continue
         x1, y1, x2, y2 = expand_and_clamp(det.x1, det.y1, det.x2, det.y2, img_w, img_h)
         if is_too_small(x1, y1, x2, y2):
             continue
