@@ -10,7 +10,7 @@ import base64
 import io
 from contextlib import asynccontextmanager
 from functools import partial
-from typing import Optional
+from typing import Literal, Optional
 
 import cv2
 import httpx
@@ -40,7 +40,7 @@ COLORS_BGR = [
 async def lifespan(app: FastAPI):
     global detector, classifier
     detector = YoloeDetector()
-    classifier = CocaClassifier()
+    classifier = CocaClassifier(label_sets=("imagenet", "lvis"))
     print(f"Models loaded (device={detector.device}).")
     yield
 
@@ -60,9 +60,10 @@ class Req(BaseModel):
     image_base64: Optional[str] = None
     conf: float = Field(default=0.25, ge=0.01, le=0.99)
     top_k: int = Field(default=3, ge=1, le=10)
+    labels: Literal["imagenet", "lvis"] = "imagenet"
 
 
-def _run_pipeline(image: Image.Image, conf: float, top_k: int) -> list[dict]:
+def _run_pipeline(image: Image.Image, conf: float, top_k: int, labels: str) -> list[dict]:
     detections = detector.detect(image, conf=conf)
     img_w, img_h = image.size
 
@@ -76,7 +77,7 @@ def _run_pipeline(image: Image.Image, conf: float, top_k: int) -> list[dict]:
         kept.append(det)
         crops.append(image.crop((x1, y1, x2, y2)))
 
-    labels_per_crop = classifier.classify(crops, top_k=top_k)
+    labels_per_crop = classifier.classify(crops, top_k=top_k, label_set=labels)
 
     return [
         {
@@ -151,7 +152,7 @@ async def analyze(req: Req):
 
     try:
         objects = await asyncio.get_event_loop().run_in_executor(
-            None, partial(_run_pipeline, image, req.conf, req.top_k)
+            None, partial(_run_pipeline, image, req.conf, req.top_k, req.labels)
         )
         if not objects:
             return {"success": False, "objects": [], "error": "No detections found"}
