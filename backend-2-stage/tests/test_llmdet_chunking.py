@@ -1,4 +1,8 @@
-from benchmark.detector_llmdet import class_agnostic_nms, pack_classes
+from benchmark.detector_llmdet import (
+    class_agnostic_nms,
+    iomin_suppress,
+    pack_classes,
+)
 from detector import Detection
 
 
@@ -49,3 +53,20 @@ def test_nms_keeps_separate_and_nested_boxes():
 
 def test_nms_empty_input():
     assert class_agnostic_nms([], iou_thr=0.7) == []
+
+
+def test_iomin_drops_sliver_nested_in_higher_score_box():
+    big = _det(0.9, 0, 0, 200, 200, "dog")
+    sliver = _det(0.5, 10, 20, 190, 40, "wolf")  # mảnh mỏng nằm gọn trong big
+    # IoU sliver/big chỉ ~0.09 nên NMS thường không đè — IoMin phải đè
+    assert iomin_suppress([sliver, big], thr=0.8) == [big]
+
+
+def test_iomin_keeps_partial_overlap():
+    a = _det(0.9, 0, 0, 100, 100, "cat")
+    b = _det(0.8, 50, 0, 150, 100, "dog")  # giao 50% box nhỏ -> dưới ngưỡng 0.8
+    assert iomin_suppress([a, b], thr=0.8) == [a, b]
+
+
+def test_iomin_empty_input():
+    assert iomin_suppress([], thr=0.8) == []
