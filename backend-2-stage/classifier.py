@@ -1,8 +1,13 @@
-"""Stage 2: CoCa ViT-L-14 zero-shot classification against a label set.
+"""Stage 2: zero-shot classification against a label set (CoCa or SigLIP).
+
+Models (registry key -> open_clip name + pretrained tag):
+  - "coca":   coca_ViT-L-14 / laion2b_s13b_b90k (2.5GB, 224px) — app default
+  - "siglip": ViT-SO400M-14-SigLIP-384 / webli (3.5GB, 384px)
 
 Supported label sets:
   - "imagenet": 1000 ImageNet-1k classes (fine-grained animals/objects)
   - "lvis":     1203 LVIS v1 classes (everyday objects incl. person)
+  - "coco":     80 COCO classes (benchmark ground-truth label space)
 """
 
 from pathlib import Path
@@ -17,14 +22,29 @@ from open_clip import (
 )
 from PIL import Image
 
-MODEL_NAME = "coca_ViT-L-14"
-PRETRAINED = "laion2b_s13b_b90k"
-LVIS_CLASSNAMES_FILE = Path(__file__).parent / "lvis_classes.txt"
+_DIR = Path(__file__).parent
 
-# label set -> cache file ("imagenet" keeps its legacy name for existing caches)
-CACHE_FILES = {
-    "imagenet": Path(__file__).parent / "imagenet_text_embeddings.pt",
-    "lvis": Path(__file__).parent / "lvis_text_embeddings.pt",
+# registry: model key -> (open_clip model name, pretrained tag)
+MODELS = {
+    "coca": ("coca_ViT-L-14", "laion2b_s13b_b90k"),
+    "siglip": ("ViT-SO400M-14-SigLIP-384", "webli"),
+}
+
+# weights tải sẵn bằng benchmark/download_siglip.sh; nếu không có thì hub tự tải
+LOCAL_WEIGHTS = {
+    "siglip": _DIR / "models" / "siglip" / "open_clip_model.safetensors",
+}
+
+LABEL_FILES = {
+    "lvis": _DIR / "lvis_classes.txt",
+    "coco": _DIR / "coco_classes.txt",
+}
+LABEL_SETS = ("imagenet", "lvis", "coco")
+
+# 2 cache cũ của coca giữ nguyên tên file để không phải build lại
+_LEGACY_CACHE_NAMES = {
+    ("coca", "imagenet"): "imagenet_text_embeddings.pt",
+    ("coca", "lvis"): "lvis_text_embeddings.pt",
 }
 
 
@@ -32,33 +52,52 @@ def pick_device() -> str:
     return "mps" if torch.backends.mps.is_available() else "cpu"
 
 
+def cache_path(model_key: str, label_set: str) -> Path:
+    name = _LEGACY_CACHE_NAMES.get(
+        (model_key, label_set), f"text_embeddings_{model_key}_{label_set}.pt"
+    )
+    return _DIR / name
+
+
+def resolve_pretrained(model_key: str) -> str:
+    """Checkpoint local nếu đã tải sẵn, ngược lại trả tag để open_clip tự tải."""
+    local = LOCAL_WEIGHTS.get(model_key)
+    if local is not None and local.exists():
+        return str(local)
+    return MODELS[model_key][1]
+
+
 def load_classnames(label_set: str) -> list[str]:
     if label_set == "imagenet":
         return list(IMAGENET_CLASSNAMES)
-    if label_set == "lvis":
+    if label_set in LABEL_FILES:
         return [
             line.strip()
-            for line in LVIS_CLASSNAMES_FILE.read_text().splitlines()
+            for line in LABEL_FILES[label_set].read_text().splitlines()
             if line.strip()
         ]
-    raise ValueError(f"Unknown label set: {label_set!r} (use {list(CACHE_FILES)})")
+    raise ValueError(f"Unknown label set: {label_set!r} (use {LABEL_SETS})")
 
 
-class CocaClassifier:
-    """Loads CoCa once; classify() returns top-k labels per crop.
+class ZeroShotClassifier:
+    """Loads one open_clip model; classify() returns top-k labels per crop.
 
-    Text embeddings per label set are built once (~1-5 min on MPS)
+    Text embeddings per model x label set are built once (~1-5 min on MPS)
     and cached to a .pt file for instant reload.
     """
 
-    def __init__(self, device: str | None = None,
+    def __init__(self, model_key: str = "coca", device: str | None = None,
                  label_sets: tuple[str, ...] = ("imagenet",)):
+        if model_key not in MODELS:
+            raise ValueError(f"Unknown model: {model_key!r} (use {list(MODELS)})")
+        self.model_key = model_key
         self.device = device or pick_device()
+        model_name = MODELS[model_key][0]
         self.model, _, self.preprocess = open_clip.create_model_and_transforms(
-            MODEL_NAME, pretrained=PRETRAINED
+            model_name, pretrained=resolve_pretrained(model_key)
         )
         self.model = self.model.to(self.device).eval()
-        self.tokenizer = open_clip.get_tokenizer(MODEL_NAME)
+        self.tokenizer = open_clip.get_tokenizer(model_name)
         self.default_label_set = label_sets[0]
         self.classnames: dict[str, list[str]] = {}
         self.heads: dict[str, torch.Tensor] = {}  # label set -> (dim, n_classes)
@@ -67,11 +106,12 @@ class CocaClassifier:
             self.heads[name] = self._load_or_build_text_embeddings(name)
 
     def _load_or_build_text_embeddings(self, label_set: str) -> torch.Tensor:
-        cache_file = CACHE_FILES[label_set]
+        cache_file = cache_path(self.model_key, label_set)
         if cache_file.exists():
             return torch.load(cache_file, map_location=self.device, weights_only=True)
         n = len(self.classnames[label_set])
-        print(f"Building {label_set} text embeddings ({n} classes, one-time, ~1-5 min)...")
+        print(f"Building {self.model_key}/{label_set} text embeddings "
+              f"({n} classes, one-time)...")
         with torch.no_grad():
             clf = build_zero_shot_classifier(
                 self.model,
@@ -97,6 +137,8 @@ class CocaClassifier:
         batch = torch.stack([self.preprocess(c) for c in crops]).to(self.device)
         features = self.model.encode_image(batch)
         features = F.normalize(features, dim=-1)
+        # CLIP-style softmax(100*sim) for all models (incl. SigLIP) so scores
+        # share one scale; top-k ranking is unaffected (monotonic transform).
         probs = (100.0 * features @ head).softmax(dim=-1)
         scores, indices = probs.topk(top_k, dim=-1)
         return [
@@ -106,3 +148,8 @@ class CocaClassifier:
             ]
             for score_row, index_row in zip(scores.cpu(), indices.cpu())
         ]
+
+
+# Alias tương thích ngược: app.py / test_pipeline.py / check_classifier.py
+# gọi CocaClassifier(...) — model_key mặc định "coca" nên hành vi y nguyên.
+CocaClassifier = ZeroShotClassifier
