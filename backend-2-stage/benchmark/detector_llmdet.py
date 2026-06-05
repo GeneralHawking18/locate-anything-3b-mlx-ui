@@ -8,10 +8,16 @@ dùng khi đo LVIS (chunked evaluation).
 """
 
 from collections.abc import Callable
+from pathlib import Path
 
-from detector import Detection
+import torch
+from PIL import Image
+from transformers import AutoModelForZeroShotObjectDetection, AutoProcessor
+
+from detector import Detection, pick_device
 
 MODEL_ID = "iSEE-Laboratory/llmdet_large"
+LVIS_FILE = Path(__file__).parent.parent / "lvis_classes.txt"
 # 256 (max_text_len) trừ dự phòng special tokens / separator
 TOKEN_BUDGET = 240
 # 2 box cùng cỡ chồng >70% gần như chắc chắn là một vật bị 2 chunk cùng bắt;
@@ -58,3 +64,62 @@ def class_agnostic_nms(dets: list[Detection], iou_thr: float) -> list[Detection]
         if all(_iou(det, k) < iou_thr for k in kept):
             kept.append(det)
     return kept
+
+
+class LlmdetDetector:
+    """Loads LLMDet-L once; detect() returns pixel-coordinate boxes (nhãn LVIS)."""
+
+    def __init__(self, device: str | None = None):
+        self.device = device or pick_device()
+        self.fell_back_to_cpu = False
+        self.processor = AutoProcessor.from_pretrained(MODEL_ID)
+        self.model = (
+            AutoModelForZeroShotObjectDetection.from_pretrained(MODEL_ID)
+            .to(self.device)
+            .eval()
+        )
+        self.vocab = [
+            line.strip()
+            for line in LVIS_FILE.read_text().splitlines()
+            if line.strip()
+        ]
+        tok = self.processor.tokenizer
+        self.chunks = pack_classes(
+            self.vocab,
+            lambda name: len(tok(name, add_special_tokens=False).input_ids) + 1,
+            TOKEN_BUDGET,
+        )
+
+    @torch.no_grad()
+    def _detect(self, image: Image.Image, conf: float) -> list[Detection]:
+        detections = []
+        for chunk in self.chunks:
+            inputs = self.processor(
+                images=image, text=[chunk], return_tensors="pt"
+            ).to(self.device)
+            outputs = self.model(**inputs)
+            result = self.processor.post_process_grounded_object_detection(
+                outputs, threshold=conf, target_sizes=[image.size[::-1]]  # (h, w)
+            )[0]
+            labels = result.get("text_labels", result.get("labels"))
+            for score, label, box in zip(result["scores"], labels,
+                                         result["boxes"]):
+                x1, y1, x2, y2 = (int(v) for v in box.tolist())
+                detections.append(Detection(
+                    label=str(label), confidence=float(score),
+                    x1=x1, y1=y1, x2=x2, y2=y2,
+                ))
+        return class_agnostic_nms(detections, NMS_IOU)
+
+    def detect(self, image: Image.Image, conf: float = 0.25) -> list[Detection]:
+        try:
+            return self._detect(image, conf)
+        except (NotImplementedError, RuntimeError) as e:
+            if self.device == "cpu":
+                raise
+            print(f"LLMDet: {type(e).__name__} on {self.device} "
+                  f"-> falling back to CPU: {e}")
+            self.device = "cpu"
+            self.model = self.model.to("cpu")
+            self.fell_back_to_cpu = True
+            return self._detect(image, conf)
