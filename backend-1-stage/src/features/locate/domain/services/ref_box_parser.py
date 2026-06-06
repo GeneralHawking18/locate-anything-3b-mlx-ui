@@ -6,8 +6,10 @@ Hỗ trợ cả hai dạng output:
 Không có <ref> nào -> dùng prompt làm nhãn fallback.
 
 Lưu ý: thứ tự unpack 4 group của BOX_RE giữ nguyên theo code cũ
-(group1->xmin, group2->ymin, group3->xmax, group4->ymax) — KHÔNG đổi,
-hành vi này đang chạy đúng với frontend.
+(group1->xmin, group2->ymin, group3->xmax, group4->ymax) — KHÔNG đổi.
+Tên group có vẻ mâu thuẫn với tài liệu model (doc viết <box><ymin><xmin>…),
+nhưng annotator tiêu thụ đúng với tên này (x1 = xmin * w / 1000) và output
+đã được xác minh khớp với frontend — đổi tên sẽ hoán vị trục x/y lúc render.
 """
 
 import re
