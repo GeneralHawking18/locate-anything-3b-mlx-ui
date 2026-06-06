@@ -5,9 +5,9 @@ RSS sạch, model tự giải phóng khi process kết thúc), merge thành resu
 Child mode (--task X): chạy đúng 1 task, ghi results/metrics_X.json.
 
 Usage:
-  uv run python -m benchmark.run_benchmark --num-images 5    # smoke
-  uv run python -m benchmark.run_benchmark                   # full 300 ảnh
-  uv run python -m benchmark.run_benchmark --tasks combo1 rfdetr_ref
+  uv run python -m src.features.benchmark.application.run_benchmark --num-images 5    # smoke
+  uv run python -m src.features.benchmark.application.run_benchmark                   # full 300 ảnh
+  uv run python -m src.features.benchmark.application.run_benchmark --tasks combo1 rfdetr_ref
 """
 
 import argparse
@@ -16,21 +16,24 @@ import resource
 import subprocess
 import sys
 import time
-from pathlib import Path
 
 from PIL import Image
 
-from benchmark.coco_categories import CATEGORY_IDS, NAME_TO_CATEGORY_ID
+from src.core.config import PROJECT_ROOT, settings
+from src.features.benchmark.infrastructure.coco_categories import (
+    CATEGORY_IDS,
+    NAME_TO_CATEGORY_ID,
+)
 from src.features.analyze.domain.services.box_rules import (
     covers_most_of_image,
     expand_and_clamp,
     is_too_small,
 )
 
-DATA_DIR = Path(__file__).parent / "data"
+DATA_DIR = settings.BENCHMARK_DIR / "data"
 IMAGES_DIR = DATA_DIR / "val2017"
 ANN_FILE = DATA_DIR / "instances_val2017.json"
-RESULTS_DIR = Path(__file__).parent / "results"
+RESULTS_DIR = settings.BENCHMARK_DIR / "results"
 
 # task -> (detector, classifier | None = dòng tham chiếu RF-DETR nguyên bản)
 DETECT_TASKS = {
@@ -95,7 +98,7 @@ def make_detector(kind: str):
     if kind == "yoloe":
         from src.features.analyze.ai.models.yoloe_detector import YoloeDetector
         return YoloeDetector()
-    from benchmark.detector_rfdetr import RfDetrDetector
+    from src.features.analyze.ai.models.rfdetr_detector import RfDetrDetector
     return RfDetrDetector()
 
 
@@ -251,9 +254,11 @@ def run_parent(tasks: list[str], num_images: int, conf: float) -> None:
         frag = RESULTS_DIR / f"metrics_{task}.json"
         frag.unlink(missing_ok=True)  # không bao giờ dùng lại fragment cũ
         proc = subprocess.run(
-            [sys.executable, "-m", "benchmark.run_benchmark", "--task", task,
+            [sys.executable, "-m",
+             "src.features.benchmark.application.run_benchmark",
+             "--task", task,
              "--num-images", str(num_images), "--conf", str(conf)],
-            cwd=Path(__file__).parent.parent,
+            cwd=PROJECT_ROOT,
         )
         if proc.returncode == 0 and frag.exists():
             merged["tasks"][task] = json.loads(frag.read_text())
@@ -278,7 +283,7 @@ def main() -> None:
                         default=ALL_TASKS, help="parent mode: subset task")
     args = parser.parse_args()
     if not ANN_FILE.exists():
-        sys.exit("Thiếu data. Chạy: uv run python -m benchmark.download_coco")
+        sys.exit("Thiếu data. Chạy: uv run python -m src.features.benchmark.infrastructure.download_coco")
     if args.task:
         run_child(args.task, args.num_images, args.conf)
     else:

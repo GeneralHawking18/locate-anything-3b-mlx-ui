@@ -1,12 +1,13 @@
 """Sinh benchmark/results/REPORT.md từ metrics.json.
 
-Usage: uv run python -m benchmark.report
+Usage: uv run python -m src.features.benchmark.presentation.report
 """
 
 import json
-from pathlib import Path
 
-RESULTS_DIR = Path(__file__).parent / "results"
+from src.core.config import settings
+
+RESULTS_DIR = settings.BENCHMARK_DIR / "results"
 
 PIPELINE_NAMES = {
     "combo1": "YOLOE-26X + CoCa ViT-L-14 (baseline)",

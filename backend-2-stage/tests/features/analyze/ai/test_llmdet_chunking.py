@@ -1,4 +1,4 @@
-from benchmark.detector_llmdet import (
+from src.features.analyze.ai.models.llmdet_detector import (
     class_agnostic_nms,
     iomin_suppress,
     pack_classes,

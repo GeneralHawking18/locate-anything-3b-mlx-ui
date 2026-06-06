@@ -1,6 +1,6 @@
 from PIL import Image
 
-from benchmark.run_benchmark import (
+from src.features.benchmark.application.run_benchmark import (
     ALL_TASKS,
     DETECT_TASKS,
     filter_and_crop,

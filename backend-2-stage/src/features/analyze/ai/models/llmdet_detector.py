@@ -15,6 +15,7 @@ from transformers import AutoModelForZeroShotObjectDetection, AutoProcessor
 
 from src.core.config import settings
 from src.features.analyze.domain.entities.detection import Detection
+from src.features.analyze.domain.interfaces.detector import IDetector
 from src.shared.utils.device import pick_device
 
 MODEL_ID = "iSEE-Laboratory/llmdet_large"
@@ -90,7 +91,7 @@ def iomin_suppress(dets: list[Detection], thr: float) -> list[Detection]:
     return kept
 
 
-class LlmdetDetector:
+class LlmdetDetector(IDetector):
     """Loads LLMDet-L once; detect() returns pixel-coordinate boxes (nhãn LVIS)."""
 
     def __init__(self, device: str | None = None):

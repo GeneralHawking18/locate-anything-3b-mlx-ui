@@ -1,4 +1,4 @@
-from benchmark.coco_categories import (
+from src.features.benchmark.infrastructure.coco_categories import (
     CATEGORY_ID_TO_INDEX,
     CATEGORY_IDS,
     NAME_TO_CATEGORY_ID,

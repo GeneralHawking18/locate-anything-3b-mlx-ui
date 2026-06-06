@@ -1,4 +1,4 @@
-from benchmark.report import build_report
+from src.features.benchmark.presentation.report import build_report
 
 FIXTURE = {
     "num_images_requested": 300,

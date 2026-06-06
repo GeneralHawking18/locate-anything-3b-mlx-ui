@@ -1,17 +1,18 @@
-"""Tải subset COCO val2017 vào benchmark/data/ (idempotent — chạy lại chỉ tải phần thiếu).
+"""Tải subset COCO val2017 vào benchmark/data/ (cấu hình qua settings.BENCHMARK_DIR) (idempotent — chạy lại chỉ tải phần thiếu).
 
-Usage: uv run python -m benchmark.download_coco [--num-images 300]
+Usage: uv run python -m src.features.benchmark.infrastructure.download_coco [--num-images 300]
 """
 
 import argparse
 import json
 import shutil
 import zipfile
-from pathlib import Path
 
 import httpx
 
-DATA_DIR = Path(__file__).parent / "data"
+from src.core.config import settings
+
+DATA_DIR = settings.BENCHMARK_DIR / "data"
 IMAGES_DIR = DATA_DIR / "val2017"
 ANN_FILE = DATA_DIR / "instances_val2017.json"
 ANN_ZIP_URL = "https://images.cocodataset.org/annotations/annotations_trainval2017.zip"

@@ -9,12 +9,13 @@ from PIL import Image
 from transformers import AutoImageProcessor, RfDetrForInstanceSegmentation
 
 from src.features.analyze.domain.entities.detection import Detection
+from src.features.analyze.domain.interfaces.detector import IDetector
 from src.shared.utils.device import pick_device
 
 MODEL_ID = "Roboflow/rf-detr-seg-xxlarge"
 
 
-class RfDetrDetector:
+class RfDetrDetector(IDetector):
     """Loads RF-DETR once; detect() returns pixel-coordinate boxes."""
 
     def __init__(self, device: str | None = None):
