@@ -1,6 +1,7 @@
 import base64
 import io
 
+import pytest
 from dependency_injector import providers
 from fastapi.testclient import TestClient
 from PIL import Image
@@ -22,12 +23,19 @@ class FakeClassifier:
         return [[{"label": "cat", "score": 0.9}] for _ in crops]
 
 
-def make_client() -> TestClient:
+@pytest.fixture
+def client():
+    """TestClient với detector/classifier giả; reset override sau mỗi test."""
     from src.main import app, container
 
     container.detector.override(providers.Singleton(FakeDetector))
     container.classifier.override(providers.Singleton(FakeClassifier))
-    return TestClient(app)
+    try:
+        with TestClient(app) as c:
+            yield c
+    finally:
+        container.detector.reset_override()
+        container.classifier.reset_override()
 
 
 def _b64_image() -> str:
@@ -36,10 +44,8 @@ def _b64_image() -> str:
     return base64.b64encode(buf.getvalue()).decode()
 
 
-def test_analyze_returns_legacy_contract():
-    client = make_client()
-    with client:
-        resp = client.post("/api/analyze", json={"image_base64": _b64_image()})
+def test_analyze_returns_legacy_contract(client):
+    resp = client.post("/api/analyze", json={"image_base64": _b64_image()})
     body = resp.json()
     assert resp.status_code == 200
     assert body["success"] is True
@@ -51,14 +57,10 @@ def test_analyze_returns_legacy_contract():
     assert body["result_image_base64"].startswith("data:image/jpeg;base64,")
 
 
-def test_analyze_requires_an_image_source():
-    client = make_client()
-    with client:
-        resp = client.post("/api/analyze", json={})
+def test_analyze_requires_an_image_source(client):
+    resp = client.post("/api/analyze", json={})
     assert resp.status_code == 400
 
 
-def test_health_reports_device():
-    client = make_client()
-    with client:
-        assert client.get("/health").json() == {"status": "ok", "device": "cpu"}
+def test_health_reports_device(client):
+    assert client.get("/health").json() == {"status": "ok", "device": "cpu"}
