@@ -10,9 +10,9 @@ command -v aria2c >/dev/null || {
   exit 1
 }
 
-mkdir -p models/siglip
+mkdir -p artifacts/weights/siglip
 aria2c -x 16 -s 16 -k 1M --continue=true \
-  -d models/siglip -o open_clip_model.safetensors \
+  -d artifacts/weights/siglip -o open_clip_model.safetensors \
   "https://huggingface.co/timm/ViT-SO400M-14-SigLIP-384/resolve/main/open_clip_model.safetensors"
 
-echo "SigLIP weights ready: models/siglip/open_clip_model.safetensors"
+echo "SigLIP weights ready: artifacts/weights/siglip/open_clip_model.safetensors"

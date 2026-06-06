@@ -1,6 +1,11 @@
 import pytest
 
-from classifier import MODELS, cache_path, load_classnames, resolve_pretrained
+from src.features.analyze.ai.models.zero_shot_classifier import (
+    MODELS,
+    cache_path,
+    load_classnames,
+    resolve_pretrained,
+)
 
 
 def test_legacy_coca_caches_keep_old_filenames():

@@ -5,7 +5,7 @@ from io import BytesIO
 import httpx
 from PIL import Image
 
-from classifier import CocaClassifier
+from src.features.analyze.ai.models.zero_shot_classifier import CocaClassifier
 
 SAMPLE_URL = "https://ultralytics.com/images/bus.jpg"
 

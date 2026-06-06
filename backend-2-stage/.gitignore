@@ -4,7 +4,8 @@ __pycache__/
 dist/
 *.egg-info/
 .pytest_cache/
-/models/
+artifacts/weights/
+artifacts/embeddings/
 benchmark/data/
 benchmark/results/predictions_*.json
 benchmark/results/metrics_*.json

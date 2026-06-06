@@ -100,7 +100,7 @@ def make_detector(kind: str):
 
 
 def make_classifier(model_key: str):
-    from classifier import ZeroShotClassifier
+    from src.features.analyze.ai.models.zero_shot_classifier import ZeroShotClassifier
     return ZeroShotClassifier(model_key=model_key, label_sets=("coco",))
 
 

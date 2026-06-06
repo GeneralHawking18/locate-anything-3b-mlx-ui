@@ -5,9 +5,9 @@ COCO dùng 91 id (1..90) nhưng chỉ 80 class thật — các id 12, 26, 29, 30
 tăng dần, khớp từng dòng của coco_classes.txt.
 """
 
-from pathlib import Path
+from src.core.config import settings
 
-COCO_CLASSES_FILE = Path(__file__).parent.parent / "coco_classes.txt"
+COCO_CLASSES_FILE = settings.labels_dir / "coco_classes.txt"
 
 CATEGORY_IDS = [
     1, 2, 3, 4, 5, 6, 7, 8, 9, 10,

@@ -8,17 +8,17 @@ dùng khi đo LVIS (chunked evaluation).
 """
 
 from collections.abc import Callable
-from pathlib import Path
 
 import torch
 from PIL import Image
 from transformers import AutoModelForZeroShotObjectDetection, AutoProcessor
 
+from src.core.config import settings
 from src.features.analyze.domain.entities.detection import Detection
 from src.shared.utils.device import pick_device
 
 MODEL_ID = "iSEE-Laboratory/llmdet_large"
-LVIS_FILE = Path(__file__).parent.parent / "lvis_classes.txt"
+LVIS_FILE = settings.labels_dir / "lvis_classes.txt"
 # 256 (max_text_len) trừ dự phòng special tokens / separator
 TOKEN_BUDGET = 240
 # Cùng một vật bị nhiều chunk bắt ra các box lệch nhau (IoU thường chỉ 0.45-0.6)

@@ -22,7 +22,9 @@ from open_clip import (
 )
 from PIL import Image
 
-_DIR = Path(__file__).parent
+from src.core.config import settings
+from src.features.analyze.domain.interfaces.classifier import IClassifier
+from src.shared.utils.device import pick_device
 
 # registry: model key -> (open_clip model name, pretrained tag)
 MODELS = {
@@ -30,14 +32,14 @@ MODELS = {
     "siglip": ("ViT-SO400M-14-SigLIP-384", "webli"),
 }
 
-# weights tải sẵn bằng benchmark/download_siglip.sh; nếu không có thì hub tự tải
+# weights tải sẵn bằng scripts/download_siglip.sh; nếu không có thì hub tự tải
 LOCAL_WEIGHTS = {
-    "siglip": _DIR / "models" / "siglip" / "open_clip_model.safetensors",
+    "siglip": settings.weights_dir / "siglip" / "open_clip_model.safetensors",
 }
 
 LABEL_FILES = {
-    "lvis": _DIR / "lvis_classes.txt",
-    "coco": _DIR / "coco_classes.txt",
+    "lvis": settings.labels_dir / "lvis_classes.txt",
+    "coco": settings.labels_dir / "coco_classes.txt",
 }
 LABEL_SETS = ("imagenet", "lvis", "coco")
 
@@ -48,15 +50,11 @@ _LEGACY_CACHE_NAMES = {
 }
 
 
-def pick_device() -> str:
-    return "mps" if torch.backends.mps.is_available() else "cpu"
-
-
 def cache_path(model_key: str, label_set: str) -> Path:
     name = _LEGACY_CACHE_NAMES.get(
         (model_key, label_set), f"text_embeddings_{model_key}_{label_set}.pt"
     )
-    return _DIR / name
+    return settings.embeddings_dir / name
 
 
 def resolve_pretrained(model_key: str) -> str:
@@ -79,7 +77,7 @@ def load_classnames(label_set: str) -> list[str]:
     raise ValueError(f"Unknown label set: {label_set!r} (use {LABEL_SETS})")
 
 
-class ZeroShotClassifier:
+class ZeroShotClassifier(IClassifier):
     """Loads one open_clip model; classify() returns top-k labels per crop.
 
     Text embeddings per model x label set are built once (~1-5 min on MPS)
@@ -121,6 +119,7 @@ class ZeroShotClassifier:
                 device=self.device,
                 use_tqdm=True,
             )
+        cache_file.parent.mkdir(parents=True, exist_ok=True)
         torch.save(clf.cpu(), cache_file)
         return clf.to(self.device)
 
