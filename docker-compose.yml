@@ -3,7 +3,7 @@ version: '3.8'
 services:
   backend:
     build: 
-      context: ./backend
+      context: ./backend-1-stage
     ports:
       - "8000:8000"
     environment:

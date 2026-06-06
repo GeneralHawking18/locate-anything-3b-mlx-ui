@@ -9,7 +9,7 @@ frontend/dist/
 frontend/build/
 
 # Dữ liệu mô hình (Model Weights - 7GB)
-backend/local_model/
+backend-1-stage/local_model/
 
 # Mac OS
 **/.DS_Store

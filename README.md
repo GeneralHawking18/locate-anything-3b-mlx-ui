@@ -38,7 +38,7 @@ Mô hình có kích thước khá lớn nên bạn cần đảm bảo cấu hìn
 2. Mở Terminal và đi vào thư mục dự án.
 3. Chạy script tải tốc độ cao:
    ```bash
-   cd backend
+   cd backend-1-stage
    bash download_fast.sh
    ```
    *(Script sẽ tải toàn bộ mô hình vào thư mục `local_model/`)*
@@ -48,7 +48,7 @@ Mô hình có kích thước khá lớn nên bạn cần đảm bảo cấu hìn
 Phiên bản này sử dụng thư viện `mlx-vlm` đặc chế (sử dụng nhánh fork `beshkenadze/mlx-vlm@feat/locateanything-3b` từ cộng đồng để hỗ trợ kiến trúc mô hình mới).
 
 ```bash
-cd backend
+cd backend-1-stage
 source .venv/bin/activate
 uvicorn app:app --host 0.0.0.0 --port 8000
 ```
@@ -99,7 +99,7 @@ Trên Web UI, chọn chế độ **"2-Stage Auto Detect"**.
 
 ## 🛠 Cấu trúc thư mục
 
-- `/backend`: Chứa mã nguồn Python (FastAPI) chạy bằng thư viện MLX Framework. File chính là `app.py`.
+- `/backend-1-stage`: Chứa mã nguồn Python (FastAPI) chạy bằng thư viện MLX Framework. File chính là `app.py`.
 - `/frontend`: Chứa mã nguồn React. UI logic nằm trong `src/App.jsx` và CSS nằm trong `src/index.css`.
 - `docker-compose.yml`: Cấu hình Docker liên kết cả 2 service.
 - `/backend-2-stage`: Service 2-stage theo AI Clean Architecture:
