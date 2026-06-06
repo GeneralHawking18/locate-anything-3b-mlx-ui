@@ -39,6 +39,7 @@ Mô hình có kích thước khá lớn nên bạn cần đảm bảo cấu hìn
 3. Chạy script tải tốc độ cao:
    ```bash
    cd backend-1-stage
+   uv sync
    bash scripts/download_fast.sh
    ```
    *(Script sẽ tải toàn bộ mô hình vào thư mục `artifacts/local_model/`)*
@@ -49,10 +50,10 @@ Phiên bản này sử dụng thư viện `mlx-vlm` đặc chế (sử dụng nh
 
 ```bash
 cd backend-1-stage
-uvicorn src.main:app --host 0.0.0.0 --port 8000
+uv run uvicorn src.main:app --host 0.0.0.0 --port 8000
 ```
 
-(hoặc `uv run uvicorn src.main:app --host 0.0.0.0 --port 8000`)
+(hoặc kích hoạt venv trước: `source .venv/bin/activate` rồi chạy `uvicorn src.main:app --host 0.0.0.0 --port 8000`)
 
 ### Bước 3: Khởi động Frontend (React + Vite)
 
