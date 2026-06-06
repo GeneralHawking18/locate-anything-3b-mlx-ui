@@ -21,7 +21,11 @@ from pathlib import Path
 from PIL import Image
 
 from benchmark.coco_categories import CATEGORY_IDS, NAME_TO_CATEGORY_ID
-from boxes import covers_most_of_image, expand_and_clamp, is_too_small
+from src.features.analyze.domain.services.box_rules import (
+    covers_most_of_image,
+    expand_and_clamp,
+    is_too_small,
+)
 
 DATA_DIR = Path(__file__).parent / "data"
 IMAGES_DIR = DATA_DIR / "val2017"

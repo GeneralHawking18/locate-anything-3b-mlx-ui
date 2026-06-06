@@ -1,4 +1,8 @@
-from boxes import covers_most_of_image, expand_and_clamp, is_too_small
+from src.features.analyze.domain.services.box_rules import (
+    covers_most_of_image,
+    expand_and_clamp,
+    is_too_small,
+)
 
 
 def test_expand_adds_10_percent_padding():

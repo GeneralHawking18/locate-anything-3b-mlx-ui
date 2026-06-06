@@ -20,7 +20,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from PIL import Image
 from pydantic import BaseModel, Field
 
-from boxes import covers_most_of_image, expand_and_clamp, is_too_small
+from src.features.analyze.domain.services.box_rules import (
+    covers_most_of_image,
+    expand_and_clamp,
+    is_too_small,
+)
 from classifier import CocaClassifier
 from detector import YoloeDetector
 
