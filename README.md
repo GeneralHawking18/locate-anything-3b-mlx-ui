@@ -39,9 +39,9 @@ Mô hình có kích thước khá lớn nên bạn cần đảm bảo cấu hìn
 3. Chạy script tải tốc độ cao:
    ```bash
    cd backend-1-stage
-   bash download_fast.sh
+   bash scripts/download_fast.sh
    ```
-   *(Script sẽ tải toàn bộ mô hình vào thư mục `local_model/`)*
+   *(Script sẽ tải toàn bộ mô hình vào thư mục `artifacts/local_model/`)*
 
 ### Bước 2: Khởi động Backend (FastAPI + MLX)
 
@@ -49,9 +49,10 @@ Phiên bản này sử dụng thư viện `mlx-vlm` đặc chế (sử dụng nh
 
 ```bash
 cd backend-1-stage
-source .venv/bin/activate
-uvicorn app:app --host 0.0.0.0 --port 8000
+uvicorn src.main:app --host 0.0.0.0 --port 8000
 ```
+
+(hoặc `uv run uvicorn src.main:app --host 0.0.0.0 --port 8000`)
 
 ### Bước 3: Khởi động Frontend (React + Vite)
 
@@ -99,7 +100,11 @@ Trên Web UI, chọn chế độ **"2-Stage Auto Detect"**.
 
 ## 🛠 Cấu trúc thư mục
 
-- `/backend-1-stage`: Chứa mã nguồn Python (FastAPI) chạy bằng thư viện MLX Framework. File chính là `app.py`.
+- `/backend-1-stage`: Service MLX LocateAnything-3B theo AI Clean Architecture:
+  - `src/core/` — config + logging
+  - `src/features/locate/` — domain / application / infrastructure / presentation / ai
+  - `artifacts/local_model/` — model weights (~7GB, gitignored)
+  - `scripts/` — download_fast.sh, check_mlx.py
 - `/frontend`: Chứa mã nguồn React. UI logic nằm trong `src/App.jsx` và CSS nằm trong `src/index.css`.
 - `docker-compose.yml`: Cấu hình Docker liên kết cả 2 service.
 - `/backend-2-stage`: Service 2-stage theo AI Clean Architecture:

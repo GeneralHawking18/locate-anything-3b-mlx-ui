@@ -8,6 +8,9 @@ if ! command -v aria2c &> /dev/null; then
     exit 1
 fi
 
+# luôn chạy từ root backend-1-stage bất kể cwd
+cd "$(dirname "$0")/.."
+
 mkdir -p artifacts/local_model
 
 echo "Bắt đầu tải các file safetensors lớn bằng aria2c (tốc độ cao)..."

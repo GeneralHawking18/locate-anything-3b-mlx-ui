@@ -3,7 +3,7 @@ from mlx_vlm import load, generate
 from mlx_vlm.prompt_utils import apply_chat_template
 from mlx_vlm.utils import load_config
 
-MODEL_PATH = "./local_model"
+MODEL_PATH = "./artifacts/local_model"
 TEST_IMAGE_URL = "http://images.cocodataset.org/val2017/000000039769.jpg"
 TEST_PROMPT = "Locate all the instances that matches the following description: cat."
 
