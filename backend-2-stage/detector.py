@@ -1,26 +1,16 @@
 """Stage 1: YOLOE-26X prompt-free object detection."""
 
-from dataclasses import dataclass
-
 import torch
 from PIL import Image
 from ultralytics import YOLOE
+
+from src.features.analyze.domain.entities.detection import Detection
 
 WEIGHTS = "yoloe-26x-seg-pf.pt"
 
 
 def pick_device() -> str:
     return "mps" if torch.backends.mps.is_available() else "cpu"
-
-
-@dataclass
-class Detection:
-    label: str
-    confidence: float
-    x1: int
-    y1: int
-    x2: int
-    y2: int
 
 
 class YoloeDetector:
