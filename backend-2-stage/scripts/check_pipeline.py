@@ -1,6 +1,6 @@
 """End-to-end pipeline check without HTTP: detect -> crop -> classify.
 
-Usage: uv run python test_pipeline.py [image_url]
+Usage: uv run python scripts/check_pipeline.py [image_url]
 """
 
 import sys

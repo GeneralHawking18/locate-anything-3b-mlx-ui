@@ -149,6 +149,6 @@ class ZeroShotClassifier(IClassifier):
         ]
 
 
-# Alias tương thích ngược: app.py / test_pipeline.py / check_classifier.py
-# gọi CocaClassifier(...) — model_key mặc định "coca" nên hành vi y nguyên.
+# Alias tương thích ngược: src/main.py (qua DI) / scripts/check_pipeline.py /
+# scripts/check_classifier.py gọi CocaClassifier(...) — model_key mặc định "coca".
 CocaClassifier = ZeroShotClassifier
