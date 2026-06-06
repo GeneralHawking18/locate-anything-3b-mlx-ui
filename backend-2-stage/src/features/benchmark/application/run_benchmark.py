@@ -24,6 +24,7 @@ from src.features.benchmark.infrastructure.coco_categories import (
     CATEGORY_IDS,
     NAME_TO_CATEGORY_ID,
 )
+# benchmark tiêu thụ pipeline của analyze (one-way dependency, không bao giờ ngược lại)
 from src.features.analyze.domain.services.box_rules import (
     covers_most_of_image,
     expand_and_clamp,

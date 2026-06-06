@@ -82,12 +82,12 @@ Pipeline 2 model không cần prompt: **YOLOE-26X prompt-free** phát hiện to�
 ```bash
 cd backend-2-stage
 uv sync
-uv run uvicorn app:app --host 0.0.0.0 --port 8002
+uv run uvicorn src.main:app --host 0.0.0.0 --port 8002
 ```
 
 Lần chạy đầu tiên sẽ:
-1. Tự tải weights YOLOE (`yoloe-26x-seg-pf.pt`, ~165MB) và CoCa (~2.5GB từ HuggingFace).
-2. Build text embeddings cho 1000 class ImageNet (~vài phút), cache vào `imagenet_text_embeddings.pt` — các lần sau khởi động nhanh.
+1. Tự tải weights YOLOE (`artifacts/weights/yoloe-26x-seg-pf.pt`, ~165MB) và CoCa (~2.5GB từ HuggingFace).
+2. Build text embeddings cho 1000 class ImageNet (~vài phút), cache vào `artifacts/embeddings/imagenet_text_embeddings.pt` — các lần sau khởi động nhanh.
 
 ### API
 
@@ -102,3 +102,9 @@ Trên Web UI, chọn chế độ **"2-Stage Auto Detect"**.
 - `/backend`: Chứa mã nguồn Python (FastAPI) chạy bằng thư viện MLX Framework. File chính là `app.py`.
 - `/frontend`: Chứa mã nguồn React. UI logic nằm trong `src/App.jsx` và CSS nằm trong `src/index.css`.
 - `docker-compose.yml`: Cấu hình Docker liên kết cả 2 service.
+- `/backend-2-stage`: Service 2-stage theo AI Clean Architecture:
+  - `src/core/` — config (pydantic-settings) + logging (loguru)
+  - `src/features/analyze/` — domain / application / infrastructure / presentation / ai
+  - `src/features/benchmark/` — benchmark COCO offline
+  - `artifacts/` — model weights, embeddings cache, label files
+  - `scripts/` — check_detector, check_classifier, check_pipeline, download_siglip
