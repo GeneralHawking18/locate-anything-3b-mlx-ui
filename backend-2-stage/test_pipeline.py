@@ -15,7 +15,7 @@ from src.features.analyze.domain.services.box_rules import (
     is_too_small,
 )
 from classifier import CocaClassifier
-from detector import YoloeDetector
+from src.features.analyze.ai.models.yoloe_detector import YoloeDetector
 
 SAMPLE_URL = "https://ultralytics.com/images/bus.jpg"
 

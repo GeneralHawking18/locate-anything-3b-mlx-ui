@@ -26,7 +26,7 @@ from src.features.analyze.domain.services.box_rules import (
     is_too_small,
 )
 from classifier import CocaClassifier
-from detector import YoloeDetector
+from src.features.analyze.ai.models.yoloe_detector import YoloeDetector
 
 detector: YoloeDetector | None = None
 classifier: CocaClassifier | None = None

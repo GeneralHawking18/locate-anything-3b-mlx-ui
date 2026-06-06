@@ -8,7 +8,8 @@ import torch
 from PIL import Image
 from transformers import AutoImageProcessor, RfDetrForInstanceSegmentation
 
-from detector import Detection, pick_device
+from src.features.analyze.domain.entities.detection import Detection
+from src.shared.utils.device import pick_device
 
 MODEL_ID = "Roboflow/rf-detr-seg-xxlarge"
 

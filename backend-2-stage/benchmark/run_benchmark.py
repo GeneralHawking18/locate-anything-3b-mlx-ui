@@ -93,7 +93,7 @@ def load_coco(num_images: int):
 
 def make_detector(kind: str):
     if kind == "yoloe":
-        from detector import YoloeDetector
+        from src.features.analyze.ai.models.yoloe_detector import YoloeDetector
         return YoloeDetector()
     from benchmark.detector_rfdetr import RfDetrDetector
     return RfDetrDetector()

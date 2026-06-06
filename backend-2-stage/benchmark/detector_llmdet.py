@@ -14,7 +14,8 @@ import torch
 from PIL import Image
 from transformers import AutoModelForZeroShotObjectDetection, AutoProcessor
 
-from detector import Detection, pick_device
+from src.features.analyze.domain.entities.detection import Detection
+from src.shared.utils.device import pick_device
 
 MODEL_ID = "iSEE-Laboratory/llmdet_large"
 LVIS_FILE = Path(__file__).parent.parent / "lvis_classes.txt"

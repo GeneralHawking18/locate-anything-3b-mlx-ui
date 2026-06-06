@@ -6,7 +6,7 @@ from benchmark.run_benchmark import (
     filter_and_crop,
     to_coco_result,
 )
-from detector import Detection
+from src.features.analyze.domain.entities.detection import Detection
 
 
 def test_to_coco_result_converts_xyxy_to_xywh():

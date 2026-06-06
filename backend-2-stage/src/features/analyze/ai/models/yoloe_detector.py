@@ -1,24 +1,22 @@
 """Stage 1: YOLOE-26X prompt-free object detection."""
 
-import torch
 from PIL import Image
 from ultralytics import YOLOE
 
+from src.core.config import settings
 from src.features.analyze.domain.entities.detection import Detection
+from src.features.analyze.domain.interfaces.detector import IDetector
+from src.shared.utils.device import pick_device
 
-WEIGHTS = "yoloe-26x-seg-pf.pt"
-
-
-def pick_device() -> str:
-    return "mps" if torch.backends.mps.is_available() else "cpu"
+WEIGHTS = settings.weights_dir / "yoloe-26x-seg-pf.pt"
 
 
-class YoloeDetector:
+class YoloeDetector(IDetector):
     """Loads YOLOE-26X-PF once; detect() returns pixel-coordinate boxes."""
 
     def __init__(self, device: str | None = None):
         self.device = device or pick_device()
-        self.model = YOLOE(WEIGHTS)
+        self.model = YOLOE(str(WEIGHTS))
 
     def detect(self, image: Image.Image, conf: float = 0.25) -> list[Detection]:
         result = self.model.predict(

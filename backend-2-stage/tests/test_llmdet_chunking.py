@@ -3,7 +3,7 @@ from benchmark.detector_llmdet import (
     iomin_suppress,
     pack_classes,
 )
-from detector import Detection
+from src.features.analyze.domain.entities.detection import Detection
 
 
 def word_count(name: str) -> int:
