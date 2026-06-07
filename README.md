@@ -1,85 +1,69 @@
-# LocateAnything-3B-MLX: Full-Stack Application
+# VLM Object Detection — Full-Stack Application
 
-Đây là một ứng dụng Web hoàn chỉnh (Full-Stack) được thiết kế đặc biệt để chạy mô hình AI **LocateAnything-3B** tối ưu hóa cho vi xử lý Apple Silicon (Mac M1/M2/M3/M4) bằng sức mạnh của GPU.
+Ứng dụng Web hoàn chỉnh (Full-Stack) chạy các mô hình Vision-Language **native trên Apple Silicon** (M1/M2/M3/M4, GPU Metal), gồm **2 backend service độc lập** + 1 frontend:
 
-Ứng dụng cho phép bạn tìm kiếm và khoanh vùng bất cứ vật thể nào trong một bức ảnh chỉ bằng một câu lệnh (prompt) đơn giản.
+| Service | Mô hình | Cách dùng | Port |
+|---|---|---|---|
+| `backend-1-stage` | **LocateAnything-3B** (MLX) | Tìm vật thể theo **prompt** (`find: cat, dog`) | `8001` |
+| `backend-2-stage` | **YOLOE-26X** + **CoCa/SigLIP** (PyTorch MPS) | **Tự động** phát hiện & phân loại mọi vật thể, không cần prompt | `8002` |
+| `frontend` | React + Vite | Web UI (Glassmorphism, Dark Mode) gọi cả 2 service | `5173` |
 
-## 🌟 Tính năng nổi bật
-- **Nhận diện chính xác**: Sử dụng mô hình Vision-Language mạnh mẽ của NVIDIA (được tối ưu hóa chạy trực tiếp qua MLX Framework).
-- **Trải nghiệm tốc độ cao**: Xử lý hình ảnh trực tiếp trên Mac's GPU (Unified Memory) cho thời gian trễ cực thấp.
-- **Giao diện hiện đại**: Web UI được thiết kế bằng React/Vite với CSS thuần mang phong cách Glassmorphism (Kính mờ) và Dark Mode.
-- **Hỗ trợ Đa nguồn ảnh**: Dán URL ảnh trực tiếp từ internet hoặc Upload file ảnh từ máy tính (tự động chuyển sang Base64).
+Cả hai backend được tổ chức theo **AI Feature-based Clean Architecture** (xem [Kiến trúc](#-kiến-trúc--cấu-trúc-thư-mục)).
 
 ---
 
-## 💻 Yêu cầu Hệ thống (System Requirements)
+## 💻 Yêu cầu Hệ thống
 
-Mô hình có kích thước khá lớn nên bạn cần đảm bảo cấu hình tối thiểu:
-- **Chip xử lý:** Apple Silicon (M1, M2, M3, M4 series).
+- **Chip:** Apple Silicon (M1, M2, M3, M4). Bắt buộc chạy **native trên macOS** — Docker sẽ rơi về CPU và rất chậm.
 - **RAM (Unified Memory):**
-  - **Tối thiểu:** `8 GB` (Lưu ý: Mô hình có mức cấp phát bộ nhớ đỉnh điểm (Peak Footprint) lên tới ~7.82 GB, nên máy 8GB sẽ phải sử dụng Swap và có thể hơi chậm).
-  - **Khuyến nghị:** `16 GB` trở lên để có trải nghiệm mượt mà.
-- **RAM Vật lý bị chiếm dụng thực tế khi chạy (Resident):** ~4.29 GB.
+  - Chạy 1 service: tối thiểu `8 GB` (backend-1-stage peak ~7.8GB), khuyến nghị `16 GB`.
+  - Chạy đồng thời cả 2 service: khuyến nghị `16 GB+`.
+- **Công cụ:**
+  ```bash
+  brew install uv node aria2   # uv = quản lý Python; aria2 = tải model tốc độ cao
+  ```
 
 ---
 
-## 🚀 Hướng dẫn Cài đặt & Chạy (Native trên Mac)
+## 🚀 Cài đặt & Chạy
 
-Để mô hình có thể tận dụng tối đa sức mạnh của card đồ họa **GPU Metal**, hệ thống phải được chạy **Native (Trực tiếp)** trên macOS (Việc chạy qua Docker sẽ khiến hệ thống phải dùng CPU và rất chậm).
+### 1. Backend 1-Stage — LocateAnything-3B (tìm theo prompt)
 
-### Bước 1: Tải Trọng số Mô hình (Model Weights)
-
-(Bắt buộc làm 1 lần duy nhất). Hệ thống cung cấp sẵn script sử dụng `aria2` để tải ~7GB trọng số mô hình với tốc độ cao (nhanh gấp 20 lần bình thường).
-
-1. Cài đặt `aria2` (nếu máy bạn chưa có) bằng lệnh:
-   ```bash
-   brew install aria2
-   ```
-2. Mở Terminal và đi vào thư mục dự án.
-3. Chạy script tải tốc độ cao:
-   ```bash
-   cd backend-1-stage
-   uv sync
-   bash scripts/download_fast.sh
-   ```
-   *(Script sẽ tải toàn bộ mô hình vào thư mục `artifacts/local_model/`)*
-
-### Bước 2: Khởi động Backend (FastAPI + MLX)
-
-Phiên bản này sử dụng thư viện `mlx-vlm` đặc chế (sử dụng nhánh fork `beshkenadze/mlx-vlm@feat/locateanything-3b` từ cộng đồng để hỗ trợ kiến trúc mô hình mới).
+**Bước 1 — Tải model weights (~7GB, chỉ làm 1 lần):**
 
 ```bash
 cd backend-1-stage
-uv run uvicorn src.main:app --host 0.0.0.0 --port 8000
+uv sync
+bash scripts/download_fast.sh
 ```
 
-(hoặc kích hoạt venv trước: `source .venv/bin/activate` rồi chạy `uvicorn src.main:app --host 0.0.0.0 --port 8000`)
+Script dùng `aria2c` 16 luồng (nhanh gấp ~20 lần), tải về `artifacts/local_model/`.
 
-### Bước 3: Khởi động Frontend (React + Vite)
+**Bước 2 — Khởi động server:**
 
-Frontend là giao diện website trực quan cho người dùng.
+```bash
+cd backend-1-stage
+uv run uvicorn src.main:app --host 0.0.0.0 --port 8001
+```
 
-1. Mở cửa sổ Terminal tiếp theo.
-2. Di chuyển vào thư mục frontend:
-   ```bash
-   cd frontend
-   ```
-3. Khởi động môi trường phát triển (dev server):
-   ```bash
-   npm run dev
-   ```
+Chờ log `Model loaded.` (~30–60s lần đầu). Service dùng fork `beshkenadze/mlx-vlm@feat/locateanything-3b` (tự cài qua `uv sync`).
 
-### Bước 4: Trải nghiệm Ứng dụng
-- Sau khi cả Terminal Backend và Frontend đều đã chạy thành công, hãy mở trình duyệt web và truy cập vào: 👉 **[http://localhost:5173/](http://localhost:5173/)**
-- Giao diện Web sẽ xuất hiện. Bạn có thể kéo thả hoặc dán URL một bức ảnh vào màn hình. Ở ô **Target Object Prompt**, hãy nhập theo cú pháp: `find: <tên_vật_thể>` (hoặc tìm nhiều vật thể cùng lúc: `find: <vật_thể_1>, <vật_thể_2>...`). Ví dụ: `find: cat, hippo, dog`. Lưu ý chữ `find:` và danh sách vật thể được phân cách bởi một dấu cách, rồi nhấn nút **Locate Object**.
+> ⚠️ Frontend gọi cố định port **8001** cho service này (xem `frontend/src/App.jsx`).
 
----
+**API:**
 
-## 🔬 Backend 2-Stage (YOLOE-26X + CoCa) — Tự động phát hiện mọi vật thể
+```
+POST /api/locate
+Body: {"prompt": "find: cat", "image_url": "..."}   # hoặc "image_base64"
+→ {"success": true, "raw_output": "<ref>cat</ref><box>...", 
+   "objects": [{"label", "confidence", "ymin", "xmin", "ymax", "xmax"}],   # toạ độ lưới 1000x1000
+   "result_image_base64": "data:image/jpeg;base64,..."}
+```
 
-Pipeline 2 model không cần prompt: **YOLOE-26X prompt-free** phát hiện toàn bộ vật thể, sau đó **CoCa ViT-L-14** (LAION, qua `open_clip`) phân loại từng vật thể theo 1000 class ImageNet. Cả hai chạy trên GPU Metal (MPS).
+- Không tìm thấy vật thể → `{"success": false, "error": "No detections found"}`
+- Thiếu/hỏng ảnh → `400`
 
-### Chạy backend 2-stage
+### 2. Backend 2-Stage — YOLOE + Zero-shot Classifier (tự động)
 
 ```bash
 cd backend-2-stage
@@ -88,29 +72,150 @@ uv run uvicorn src.main:app --host 0.0.0.0 --port 8002
 ```
 
 Lần chạy đầu tiên sẽ:
-1. Tự tải weights YOLOE (`artifacts/weights/yoloe-26x-seg-pf.pt`, ~165MB) và CoCa (~2.5GB từ HuggingFace).
-2. Build text embeddings cho 1000 class ImageNet (~vài phút), cache vào `artifacts/embeddings/imagenet_text_embeddings.pt` — các lần sau khởi động nhanh.
+1. Tự tải weights **YOLOE-26X prompt-free** (~165MB → `artifacts/weights/`) và **CoCa ViT-L-14** (~2.5GB từ HuggingFace).
+2. Build text embeddings cho 1000 class ImageNet + 1203 class LVIS (~vài phút), cache vào `artifacts/embeddings/` — các lần sau khởi động nhanh (~15s).
 
-### API
+Kiểm tra: `curl localhost:8002/health` → `{"status":"ok","device":"mps"}`
 
-`POST /api/analyze` — body: `{"image_url": "..."}` hoặc `{"image_base64": "..."}`, tùy chọn `"conf"` (mặc định 0.25) và `"top_k"` (mặc định 3).
+**API:**
 
-Trên Web UI, chọn chế độ **"2-Stage Auto Detect"**.
+```
+POST /api/analyze
+Body: {"image_url": "..."}            # hoặc "image_base64"
+Tuỳ chọn: "conf" (0.01–0.99, mặc định 0.25)
+          "top_k" (1–10, mặc định 3)
+          "labels" ("imagenet" | "lvis", mặc định "imagenet")
+→ {"success": true,
+   "objects": [{"bbox": {x1,y1,x2,y2}, "yoloe_label", "confidence", "imagenet_labels": [{label, score}]}],
+   "result_image_base64": "data:image/jpeg;base64,..."}
+```
+
+*(Tuỳ chọn)* Tải sẵn SigLIP SO400M-384 (~3.5GB, dùng cho benchmark): `bash scripts/download_siglip.sh`
+
+### 3. Frontend (React + Vite)
+
+```bash
+cd frontend
+npm install      # lần đầu
+npm run dev
+```
+
+Mở 👉 **http://localhost:5173/**
+
+- **Chế độ prompt** (cần backend-1-stage): nhập `find: <vật_thể_1>, <vật_thể_2>` — ví dụ `find: cat, hippo, dog` — rồi nhấn **Locate Object**.
+- **Chế độ "2-Stage Auto Detect"** (cần backend-2-stage): chỉ cần thả ảnh, hệ thống tự phát hiện mọi vật thể.
+- Ảnh đầu vào: dán URL hoặc upload file (tự chuyển Base64).
+
+> 💡 Hai backend độc lập — chỉ cần chạy backend của chế độ bạn dùng.
 
 ---
 
-## 🛠 Cấu trúc thư mục
+## 🧪 Chạy test
 
-- `/backend-1-stage`: Service MLX LocateAnything-3B theo AI Clean Architecture:
-  - `src/core/` — config + logging
-  - `src/features/locate/` — domain / application / infrastructure / presentation / ai
-  - `artifacts/local_model/` — model weights (~7GB, gitignored)
-  - `scripts/` — download_fast.sh, check_mlx.py
-- `/frontend`: Chứa mã nguồn React. UI logic nằm trong `src/App.jsx` và CSS nằm trong `src/index.css`.
-- `docker-compose.yml`: Cấu hình Docker liên kết cả 2 service.
-- `/backend-2-stage`: Service 2-stage theo AI Clean Architecture:
-  - `src/core/` — config (pydantic-settings) + logging (loguru)
-  - `src/features/analyze/` — domain / application / infrastructure / presentation / ai
-  - `src/features/benchmark/` — benchmark COCO offline
-  - `artifacts/` — model weights, embeddings cache, label files
-  - `scripts/` — check_detector, check_classifier, check_pipeline, download_siglip
+Mỗi service có test suite riêng (pytest, không cần load model thật — model được mock qua DI):
+
+```bash
+cd backend-1-stage && uv run pytest -q     # 19 tests
+cd backend-2-stage && uv run pytest -q     # 42 tests
+```
+
+Scripts kiểm tra nhanh với model thật (load model, chạy 1 ảnh mẫu):
+
+```bash
+cd backend-2-stage
+uv run python scripts/check_detector.py      # chỉ stage 1 (YOLOE)
+uv run python scripts/check_classifier.py    # chỉ stage 2 (CoCa)
+uv run python scripts/check_pipeline.py      # end-to-end không qua HTTP
+
+cd backend-1-stage
+uv run python scripts/check_mlx.py           # smoke test MLX engine
+```
+
+---
+
+## 📊 Benchmark (backend-2-stage)
+
+Đánh giá 2 detector × 2 classifier trên COCO val2017 (mAP, GT-crop accuracy, latency, peak RSS):
+
+```bash
+cd backend-2-stage
+
+# 1. Tải data COCO (idempotent, ~300 ảnh + annotations)
+uv run python -m src.features.benchmark.infrastructure.download_coco
+
+# 2. Chạy benchmark (mỗi combo 1 subprocess riêng — cô lập crash & đo RAM sạch)
+uv run python -m src.features.benchmark.application.run_benchmark --num-images 5    # smoke
+uv run python -m src.features.benchmark.application.run_benchmark                   # full 300 ảnh
+uv run python -m src.features.benchmark.application.run_benchmark --tasks combo1 rfdetr_ref
+
+# 3. Sinh báo cáo từ metrics
+uv run python -m src.features.benchmark.presentation.report
+```
+
+Kết quả: `benchmark/results/metrics.json` + `benchmark/results/REPORT.md`.
+
+---
+
+## 🛠 Kiến trúc & Cấu trúc thư mục
+
+Cả 2 backend theo **AI Feature-based Clean Architecture** — dependency luôn trỏ vào trong (`presentation → application → domain`), model AI bị cô lập trong layer `ai/`:
+
+```text
+vlm_test/
+├── backend-1-stage/                  # Service MLX LocateAnything-3B
+│   ├── src/
+│   │   ├── main.py                   # FastAPI app + DI wiring + lifespan
+│   │   ├── core/                     # config (pydantic-settings) + logging (loguru)
+│   │   └── features/locate/
+│   │       ├── domain/               # LocatedObject, ref_box_parser, interfaces, exceptions
+│   │       ├── application/          # LocateObjectsUseCase
+│   │       ├── infrastructure/       # HttpImageLoader
+│   │       ├── presentation/         # controller, presenter, annotator, DI container
+│   │       └── ai/providers/         # MlxVlmEngine — mọi import mlx_vlm nằm ở đây
+│   ├── artifacts/local_model/        # weights ~7GB (gitignored)
+│   ├── scripts/                      # download_fast.sh, check_mlx.py
+│   └── tests/                        # mirror cấu trúc src/
+│
+├── backend-2-stage/                  # Service YOLOE + zero-shot classifier
+│   ├── src/
+│   │   ├── main.py
+│   │   ├── core/                     # config + logging
+│   │   ├── shared/utils/             # pick_device (MPS/CPU)
+│   │   └── features/
+│   │       ├── analyze/
+│   │       │   ├── domain/           # Detection, ClassifiedObject, box_rules, interfaces
+│   │       │   ├── application/      # AnalyzeImageUseCase
+│   │       │   ├── infrastructure/   # HttpImageLoader
+│   │       │   ├── presentation/     # controller, presenter, annotator, DI container
+│   │       │   └── ai/models/        # YoloeDetector, ZeroShotClassifier (CoCa/SigLIP),
+│   │       │                         #   RfDetrDetector, LlmdetDetector
+│   │       └── benchmark/            # application (runner), infrastructure (COCO), presentation (report)
+│   ├── artifacts/
+│   │   ├── weights/                  # *.pt, siglip/ (gitignored)
+│   │   ├── embeddings/               # cache text embeddings (gitignored)
+│   │   └── labels/                   # coco_classes.txt, lvis_classes.txt (tracked)
+│   ├── benchmark/                    # data/ (gitignored) + results/ (tracked)
+│   ├── scripts/                      # check_*, download_siglip.sh
+│   └── tests/                        # mirror cấu trúc src/
+│
+├── frontend/                         # React + Vite; UI logic ở src/App.jsx
+└── docker-compose.yml                # (chưa dùng được — xem Troubleshooting)
+```
+
+Nguyên tắc chính:
+- **Domain** thuần Python (dataclass + abc), không import framework/model nào.
+- **Use case** là thin orchestrator nhận interface qua DI (`dependency-injector`): model nặng = `Singleton` (load 1 lần lúc startup), use case = `Factory`.
+- **Đổi model** = viết adapter mới implement `IDetector`/`IClassifier`/`IVlmEngine` trong `ai/` — không file nào khác phải sửa.
+- **Config tập trung** tại `src/core/config.py` (pydantic-settings, override qua `.env`).
+
+---
+
+## 🔧 Troubleshooting
+
+| Vấn đề | Nguyên nhân / Cách xử lý |
+|---|---|
+| `localhost:8001`/`8002` trả về app lạ hoặc 404 | Một app khác (IDE, dev tool...) đang chiếm `127.0.0.1:800x`. Kiểm tra: `lsof -nP -i :8001 -i :8002`. Tắt app kia hoặc đổi port (`--port 8011` và sửa endpoint trong `frontend/src/App.jsx`). |
+| Lần đầu khởi động 2-stage rất lâu | Đang build text embeddings (~vài phút) — chỉ xảy ra 1 lần, sau đó cache ở `artifacts/embeddings/`. |
+| `download_fast.sh` lỗi `huggingface-cli not found` | Chạy `uv sync` trong `backend-1-stage` trước khi chạy script. |
+| Docker compose không build được | `backend-1-stage` chưa có Dockerfile, và Docker không dùng được GPU Metal — hãy chạy native theo hướng dẫn trên. |
+| Hết RAM khi chạy cả 2 backend | Tắt service không dùng, hoặc chạy lần lượt. |
