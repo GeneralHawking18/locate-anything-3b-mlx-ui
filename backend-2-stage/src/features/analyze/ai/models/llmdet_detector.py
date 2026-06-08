@@ -16,19 +16,18 @@ from transformers import AutoModelForZeroShotObjectDetection, AutoProcessor
 from src.core.config import settings
 from src.features.analyze.domain.entities.detection import Detection
 from src.features.analyze.domain.interfaces.detector import IDetector
+from src.features.analyze.domain.services.box_rules import (
+    IOMIN_THR,
+    NMS_IOU,
+    class_agnostic_nms,
+    iomin_suppress,
+)
 from src.shared.utils.device import pick_device
 
 MODEL_ID = "iSEE-Laboratory/llmdet_large"
 LVIS_FILE = settings.labels_dir / "lvis_classes.txt"
 # 256 (max_text_len) trừ dự phòng special tokens / separator
 TOKEN_BUDGET = 240
-# Cùng một vật bị nhiều chunk bắt ra các box lệch nhau (IoU thường chỉ 0.45-0.6)
-# — 0.7 để lọt gần hết; 0.45 gộp được chúng mà 2 vật đứng cạnh nhau hiếm khi chạm
-NMS_IOU = 0.45
-# Box nằm gọn >=80% trong box to score cao hơn gần như chắc chắn là mảnh vụn
-# của cùng một vật (sliver lưng/đầu ở conf thấp). Đánh đổi: vật lồng thật
-# (cà vạt trên người) cũng bị đè — chấp nhận, stage-2 crop theo box chính.
-IOMIN_THR = 0.8
 
 
 def pack_classes(names: list[str], token_len: Callable[[str], int],
@@ -52,43 +51,6 @@ def pack_classes(names: list[str], token_len: Callable[[str], int],
     # spec: assert không sót/trùng class nào — chạy cả trong __init__ thật
     assert [n for c in chunks for n in c] == list(names), "chunking lost/duplicated classes"
     return chunks
-
-
-def _iou(a: Detection, b: Detection) -> float:
-    ix1, iy1 = max(a.x1, b.x1), max(a.y1, b.y1)
-    ix2, iy2 = min(a.x2, b.x2), min(a.y2, b.y2)
-    inter = max(0, ix2 - ix1) * max(0, iy2 - iy1)
-    union = ((a.x2 - a.x1) * (a.y2 - a.y1)
-             + (b.x2 - b.x1) * (b.y2 - b.y1) - inter)
-    return inter / union if union > 0 else 0.0
-
-
-def class_agnostic_nms(dets: list[Detection], iou_thr: float) -> list[Detection]:
-    """Giữ box score cao nhất trong mỗi cụm chồng nhau, bỏ qua nhãn."""
-    kept: list[Detection] = []
-    for det in sorted(dets, key=lambda d: -d.confidence):
-        if all(_iou(det, k) < iou_thr for k in kept):
-            kept.append(det)
-    return kept
-
-
-def _iomin(a: Detection, b: Detection) -> float:
-    """Giao / diện tích box nhỏ hơn — bằng 1.0 khi box nhỏ nằm gọn trong box to."""
-    ix1, iy1 = max(a.x1, b.x1), max(a.y1, b.y1)
-    ix2, iy2 = min(a.x2, b.x2), min(a.y2, b.y2)
-    inter = max(0, ix2 - ix1) * max(0, iy2 - iy1)
-    smaller = min((a.x2 - a.x1) * (a.y2 - a.y1),
-                  (b.x2 - b.x1) * (b.y2 - b.y1))
-    return inter / smaller if smaller > 0 else 0.0
-
-
-def iomin_suppress(dets: list[Detection], thr: float) -> list[Detection]:
-    """Bỏ box nằm gọn (>= thr) trong box score cao hơn — khử sliver mà NMS lọt."""
-    kept: list[Detection] = []
-    for det in sorted(dets, key=lambda d: -d.confidence):
-        if all(_iomin(det, k) < thr for k in kept):
-            kept.append(det)
-    return kept
 
 
 class LlmdetDetector(IDetector):

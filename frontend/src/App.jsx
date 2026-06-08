@@ -58,7 +58,7 @@ function App() {
         payload.prompt = prompt;
         endpoint = 'http://localhost:8001/api/locate';
       } else {
-        endpoint = 'http://localhost:8002/api/analyze';
+        endpoint = 'http://localhost:8003/api/analyze';
       }
 
       const { data } = await axios.post(endpoint, payload);

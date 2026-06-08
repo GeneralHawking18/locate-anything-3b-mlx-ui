@@ -147,6 +147,8 @@ def pack_classes(names: list[str], token_len: Callable[[str], int],
         used += n
     if current:
         chunks.append(current)
+    # spec: assert không sót/trùng class nào — chạy cả trong __init__ thật
+    assert [n for c in chunks for n in c] == list(names), "chunking lost/duplicated classes"
     return chunks
 
 
@@ -416,7 +418,8 @@ for src in SOURCES:
     image = Image.open(src).convert("RGB")
     img_w, img_h = image.size
     t0 = time.perf_counter()
-    detections = detector.detect(image, conf=0.3)
+    # conf=0.25 — cùng ngưỡng script RF-DETR để so số box công bằng (criterion 3)
+    detections = detector.detect(image, conf=0.25)
     detect_s = time.perf_counter() - t0
     kept, crops = [], []
     for det in detections:

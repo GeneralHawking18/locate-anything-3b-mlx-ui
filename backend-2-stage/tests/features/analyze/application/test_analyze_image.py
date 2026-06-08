@@ -47,6 +47,27 @@ def test_execute_filters_scene_and_tiny_boxes_then_classifies_rest():
     assert classifier.calls == [(1, 2, "lvis")]  # 1 crop, đúng top_k + label_set
 
 
+def test_execute_suppresses_duplicate_boxes_on_same_object():
+    """Box nằm gọn trong box score cao hơn (cùng một vật) phải bị loại.
+
+    Tái hiện bug: con gấu bị detect 2 box chồng nhau, box nhỏ bên trong
+    được classifier gán nhầm 'Border Terrier 31%'.
+    """
+    image = Image.new("RGB", (1000, 1000))
+    dets = [
+        Detection("bear", 0.95, 100, 100, 500, 500),     # box chính
+        Detection("dog", 0.40, 150, 200, 350, 450),      # nằm gọn trong bear -> loại
+        Detection("cat2", 0.90, 600, 600, 900, 900),     # vật khác, tách biệt -> giữ
+    ]
+    use_case = AnalyzeImageUseCase(
+        detector=FakeDetector(dets), classifier=FakeClassifier()
+    )
+
+    result = use_case.execute(AnalyzeImageCommand(image=image))
+
+    assert [r.detection.label for r in result] == ["bear", "cat2"]
+
+
 def test_execute_with_no_detections_returns_empty_list():
     use_case = AnalyzeImageUseCase(
         detector=FakeDetector([]), classifier=FakeClassifier()

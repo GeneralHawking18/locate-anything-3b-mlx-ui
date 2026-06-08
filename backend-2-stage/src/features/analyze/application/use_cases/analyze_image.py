@@ -10,6 +10,7 @@ from src.features.analyze.domain.interfaces.classifier import IClassifier
 from src.features.analyze.domain.interfaces.detector import IDetector
 from src.features.analyze.domain.services.box_rules import (
     covers_most_of_image,
+    dedupe_boxes,
     expand_and_clamp,
     is_too_small,
 )
@@ -57,10 +58,19 @@ class AnalyzeImageUseCase:
         detections = self.detector.detect(command.image, conf=command.conf)
         img_w, img_h = command.image.size
 
+        # Loại box scene-level TRƯỚC khi dedup — nếu không, box nền phủ cả ảnh
+        # sẽ "nuốt" các vật thật nằm bên trong nó.
+        detections = [
+            det for det in detections
+            if not covers_most_of_image(det.x1, det.y1, det.x2, det.y2, img_w, img_h)
+        ]
+        # Khử box trùng trên cùng một vật (detector có thể bắt 1 vật ra 2 box
+        # chồng nhau, box phụ sẽ bị classifier gán nhãn sai). Idempotent với
+        # detector đã tự NMS (LLMDet).
+        detections = dedupe_boxes(detections)
+
         kept, crops = [], []
         for det in detections:
-            if covers_most_of_image(det.x1, det.y1, det.x2, det.y2, img_w, img_h):
-                continue
             x1, y1, x2, y2 = expand_and_clamp(
                 det.x1, det.y1, det.x2, det.y2, img_w, img_h
             )

@@ -5,7 +5,7 @@
 | Service | Mô hình | Cách dùng | Port |
 |---|---|---|---|
 | `backend-1-stage` | **LocateAnything-3B** (MLX) | Tìm vật thể theo **prompt** (`find: cat, dog`) | `8001` |
-| `backend-2-stage` | **YOLOE-26X** + **CoCa/SigLIP** (PyTorch MPS) | **Tự động** phát hiện & phân loại mọi vật thể, không cần prompt | `8002` |
+| `backend-2-stage` | **YOLOE-26X** + **CoCa/SigLIP** (PyTorch MPS) | **Tự động** phát hiện & phân loại mọi vật thể, không cần prompt | `8003` |
 | `frontend` | React + Vite | Web UI (Glassmorphism, Dark Mode) gọi cả 2 service | `5173` |
 
 Cả hai backend được tổ chức theo **AI Feature-based Clean Architecture** (xem [Kiến trúc](#-kiến-trúc--cấu-trúc-thư-mục)).
@@ -68,14 +68,14 @@ Body: {"prompt": "find: cat", "image_url": "..."}   # hoặc "image_base64"
 ```bash
 cd backend-2-stage
 uv sync
-uv run uvicorn src.main:app --host 0.0.0.0 --port 8002
+uv run uvicorn src.main:app --host 0.0.0.0 --port 8003
 ```
 
 Lần chạy đầu tiên sẽ:
 1. Tự tải weights **YOLOE-26X prompt-free** (~165MB → `artifacts/weights/`) và **CoCa ViT-L-14** (~2.5GB từ HuggingFace).
 2. Build text embeddings cho 1000 class ImageNet + 1203 class LVIS (~vài phút), cache vào `artifacts/embeddings/` — các lần sau khởi động nhanh (~15s).
 
-Kiểm tra: `curl localhost:8002/health` → `{"status":"ok","device":"mps"}`
+Kiểm tra: `curl localhost:8003/health` → `{"status":"ok","device":"mps"}`
 
 **API:**
 
@@ -214,7 +214,7 @@ Nguyên tắc chính:
 
 | Vấn đề | Nguyên nhân / Cách xử lý |
 |---|---|
-| `localhost:8001`/`8002` trả về app lạ hoặc 404 | Một app khác (IDE, dev tool...) đang chiếm `127.0.0.1:800x`. Kiểm tra: `lsof -nP -i :8001 -i :8002`. Tắt app kia hoặc đổi port (`--port 8011` và sửa endpoint trong `frontend/src/App.jsx`). |
+| `localhost:8001`/`8003` trả về app lạ hoặc 404 | Một app khác (IDE, dev tool...) đang chiếm `127.0.0.1:800x`. Kiểm tra: `lsof -nP -i :8001 -i :8003`. Tắt app kia hoặc đổi port (`--port 8011` và sửa endpoint trong `frontend/src/App.jsx`). (2-stage từng dùng `8002` nhưng bị Antigravity IDE chiếm nên đã chuyển sang `8003`.) |
 | Lần đầu khởi động 2-stage rất lâu | Đang build text embeddings (~vài phút) — chỉ xảy ra 1 lần, sau đó cache ở `artifacts/embeddings/`. |
 | `download_fast.sh` lỗi `huggingface-cli not found` | Chạy `uv sync` trong `backend-1-stage` trước khi chạy script. |
 | Docker compose không build được | `backend-1-stage` chưa có Dockerfile, và Docker không dùng được GPU Metal — hãy chạy native theo hướng dẫn trên. |
